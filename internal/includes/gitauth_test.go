@@ -59,7 +59,9 @@ func TestWithAuth(t *testing.T) {
 				return
 			}
 			assert.Equal(t, "http."+tt.wantOrig+"/.extraHeader", authValue(env, "GIT_CONFIG_KEY_0="))
-			want := "Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte("tok:x-oauth-basic"))
+			// The token is the password: GitHub takes every token kind there, an App
+			// installation token only there (user x-access-token).
+			want := "Authorization: Basic " + base64.StdEncoding.EncodeToString([]byte("x-access-token:tok"))
 			assert.Equal(t, want, authValue(env, "GIT_CONFIG_VALUE_0="))
 			assert.Equal(t, "1", authValue(env, "GIT_CONFIG_COUNT="))
 		})
