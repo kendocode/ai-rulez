@@ -65,7 +65,7 @@ func WalkFiles(dir string, only ...string) (files []File, note string) {
 		}
 		f := File{Path: filepath.ToSlash(rel), Size: info.Size(), Executable: info.Mode().Perm()&0o100 != 0}
 		if info.Size() <= MaxFileSize {
-			if data, readErr := safefs.ReadRegular(path); readErr == nil {
+			if data, _, readErr := safefs.ReadRegularKeepMode(path); readErr == nil {
 				f.Data = data
 			}
 		}
