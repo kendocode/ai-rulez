@@ -88,7 +88,7 @@ func withAuth(ctx context.Context, env []string, repoURL, token string) []string
 			}
 		}
 	}
-	cred := base64.StdEncoding.EncodeToString([]byte(token + ":x-oauth-basic"))
+	cred := base64.StdEncoding.EncodeToString([]byte("x-access-token:" + token))
 	n := strconv.Itoa(count)
 	out := make([]string, 0, len(env)+3)
 	for _, kv := range env {
