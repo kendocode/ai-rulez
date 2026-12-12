@@ -14,6 +14,7 @@ import (
 
 	"github.com/Goldziher/ai-rulez/v5/internal/ambient"
 	"github.com/Goldziher/ai-rulez/v5/internal/config"
+	"github.com/Goldziher/ai-rulez/v5/internal/contentlock"
 	"github.com/Goldziher/ai-rulez/v5/internal/includes"
 	"github.com/Goldziher/ai-rulez/v5/internal/lint"
 	"github.com/Goldziher/ai-rulez/v5/internal/lockfile"
@@ -106,6 +107,30 @@ func TestWalkFilesRecordsSizeModeAndContent(t *testing.T) {
 	assert.EqualValues(t, 5, byPath["plain.md"].Size)
 	assert.Nil(t, byPath["big.bin"].Data, "a file over the limit is listed but not read")
 	assert.EqualValues(t, MaxFileSize+1, byPath["big.bin"].Size)
+}
+
+func TestWalkFilesKeepsTheModesTheDigestRecords(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("file modes are not POSIX on windows")
+	}
+	// Arrange
+	dir := t.TempDir()
+	writeTree(t, dir, map[string]string{"SKILL.md": "x", "scripts/run.sh": "#!/bin/sh\n"})
+	require.NoError(t, os.Chmod(filepath.Join(dir, "SKILL.md"), 0o644))
+	require.NoError(t, os.Chmod(filepath.Join(dir, "scripts", "run.sh"), 0o755))
+	before, err := contentlock.DigestDir(contentlock.KindInclude, dir)
+	require.NoError(t, err)
+	// Act
+	WalkFiles(dir)
+	// Assert
+	after, err := contentlock.DigestDir(contentlock.KindInclude, dir)
+	require.NoError(t, err)
+	assert.Equal(t, before, after, "scanning a cached tree must not change the digest the lock pins")
+	for rel, want := range map[string]os.FileMode{"SKILL.md": 0o644, "scripts/run.sh": 0o755} {
+		info, err := os.Stat(filepath.Join(dir, filepath.FromSlash(rel)))
+		require.NoError(t, err)
+		assert.Equal(t, want, info.Mode().Perm(), rel)
+	}
 }
 
 func TestWalkFilesStopsAtTheFileLimitAndSaysSo(t *testing.T) {
